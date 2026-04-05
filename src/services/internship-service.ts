@@ -78,3 +78,13 @@ export async function deleteInternship(id: string): Promise<ApiResponse<null>> {
   const { error } = await supabase.from('internships').delete().eq('id', id);
   return { data: null, error: error?.message || null, success: !error };
 }
+
+export async function getInternshipsByCompany(companyId: string): Promise<ApiResponse<Internship[]>> {
+  const { data, error } = await supabase
+    .from('internships')
+    .select('*, company:users!company_id(*)')
+    .eq('company_id', companyId)
+    .order('created_at', { ascending: false });
+
+  return { data: data || [], error: error?.message || null, success: !error };
+}

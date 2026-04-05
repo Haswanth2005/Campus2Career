@@ -29,13 +29,17 @@ export async function POST(req: NextRequest) {
             'Expand on project outcomes and metrics',
           ],
         },
-      });
+      }, { status: 200 });
     }
 
-    const text = await file.text();
+    // Convert file to base64 for Gemini API
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const base64 = buffer.toString('base64');
+
     const model = getGeminiModel();
 
-    const prompt = `You are an expert resume analyzer. Analyze the following resume text and provide:
+    const prompt = `You are an expert resume analyzer. Analyze the resume in the provided file and provide:
 1. An overall score out of 100
 2. Sub-scores for: content (out of 100), keywords (out of 100), format (out of 100), impact (out of 100)
 3. Top 3 strengths
@@ -50,24 +54,32 @@ Respond in JSON format ONLY with this structure:
   "impact_score": number,
   "strengths": ["string", "string", "string"],
   "improvements": ["string", "string", "string"]
-}
+}`;
 
-Resume text:
-${text}`;
+    // Use Gemini's multimodal capability to analyze the document
+    const result = await model.generateContent([
+      prompt,
+      {
+        inlineData: {
+          mimeType: file.type || 'application/pdf',
+          data: base64,
+        },
+      },
+    ]);
 
-    const result = await model.generateContent(prompt);
     const responseText = result.response.text();
 
     // Parse JSON from response
     const jsonMatch = responseText.match(/\{[\s\S]*\}/);
     const analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
 
-    return NextResponse.json({ analysis });
+    return NextResponse.json({ analysis }, { status: 200 });
   } catch (error) {
     console.error('Resume analysis error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to analyze resume';
     return NextResponse.json(
-      { error: 'Failed to analyze resume' },
-      { status: 500 }
+      { error: errorMessage, analysis: null },
+      { status: 200 }
     );
   }
 }

@@ -90,7 +90,7 @@ export default function SignupPage() {
                 <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 ml-1" htmlFor="name">Full Name</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">person</span>
-                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="name" placeholder="John Doe" type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="name" placeholder="John Doe" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
                 </div>
               </div>
 
@@ -98,7 +98,7 @@ export default function SignupPage() {
                 <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 ml-1" htmlFor="signup-email">Academic Email</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">mail</span>
-                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="signup-email" placeholder="john.doe@university.edu" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="signup-email" placeholder="john.doe@university.edu" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
               </div>
 
@@ -106,7 +106,7 @@ export default function SignupPage() {
                 <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2 ml-1" htmlFor="signup-password">Security Key</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">lock</span>
-                  <input className="w-full pl-12 pr-12 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="signup-password" placeholder="••••••••" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  <input className="w-full pl-12 pr-12 py-4 bg-surface-container-lowest border-none rounded-2xl ring-1 ring-outline-variant/15 focus:ring-2 focus:ring-primary-fixed focus:outline-none transition-all placeholder:text-outline-variant/50" id="signup-password" placeholder="••••••••" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                   <button className="absolute right-4 top-1/2 -translate-y-1/2 text-outline-variant hover:text-on-surface transition-colors" type="button" onClick={() => setShowPassword(!showPassword)}>
                     <span className="material-symbols-outlined">{showPassword ? 'visibility_off' : 'visibility'}</span>
                   </button>

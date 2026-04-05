@@ -10,9 +10,9 @@ interface DashboardTopBarProps {
 }
 
 export default function DashboardTopBar({
-  userName = 'Alex Rivera',
-  userSubtitle = 'Stanford University',
-  userImage = 'https://lh3.googleusercontent.com/aida-public/AB6AXuB33eXabrB1GQ99nFTjoeyBECC73Xe58KlM6aKPruYWZMbpNIj9k8g9oQMQpFIvh89V6tkBdzMypX3n4cdTuZPbo8hdLxVChBitgLbc6RvO_2BJGMD0MGdvxD77Hf7Rdj7JYhE7xokCSGfU0czq9KXVm4Mmny2YSCfSrF_BLgeckLJSns9BF2x9alKe8Gu3kylQaPzL6G0fxDWRt9pFJTmf6vuuosE3qdJe_9Z2W0BNjjQkvYT52Cyt3u73ViAiCjgTXJb4hV_qE3w',
+  userName = 'User',
+  userSubtitle = 'Campus2Career',
+  userImage,
   showSearch = true,
 }: DashboardTopBarProps) {
   return (
@@ -44,17 +44,23 @@ export default function DashboardTopBar({
           </Link>
         </div>
         <div className="h-8 w-[1px] bg-slate-200 mx-2" />
-        <div className="flex items-center gap-3 pl-2">
+        <Link href="/profile" className="flex items-center gap-3 pl-2 hover:bg-slate-50 rounded-full pr-3 py-1 transition-colors">
           <div className="text-right">
             <p className="text-sm font-semibold text-slate-900 leading-none">{userName}</p>
             <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-tight">{userSubtitle}</p>
           </div>
-          <img
-            alt="User profile"
-            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm"
-            src={userImage}
-          />
-        </div>
+          {userImage ? (
+            <img
+              alt="User profile"
+              className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm"
+              src={userImage}
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold ring-2 ring-white shadow-sm">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+          )}
+        </Link>
       </div>
     </header>
   );

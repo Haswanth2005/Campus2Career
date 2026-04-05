@@ -107,12 +107,15 @@ export type AssignmentStatus = 'active' | 'completed' | 'overdue';
 export interface Assignment {
   id: string;
   faculty_id: string;
+  student_id?: string;
   title: string;
   description: string;
   due_date: string;
+  max_score?: number;
   status: AssignmentStatus;
   created_at: string;
   faculty?: FacultyProfile;
+  student?: StudentProfile;
 }
 
 export interface Submission {

@@ -14,12 +14,12 @@ const fadeUp = {
 
 // Demo seed internships for when DB is empty
 const SEED_INTERNSHIPS = [
-  { id: 'seed-1', title: 'Product Design Intern', company_id: null, company: { company_name: 'Lumina Systems', location: 'San Francisco, CA' }, type: 'remote', stipend_min: 3000, stipend_max: 4000, duration_months: 3, skills_required: ['Figma', 'UX Research'], status: 'active', created_at: new Date().toISOString() },
-  { id: 'seed-2', title: 'ML Research Assistant', company_id: null, company: { company_name: 'NeuroCore AI', location: 'New York, NY' }, type: 'hybrid', stipend_min: 4000, stipend_max: 5000, duration_months: 4, skills_required: ['Python', 'PyTorch', 'ML'], status: 'active', created_at: new Date().toISOString() },
-  { id: 'seed-3', title: 'Climate Tech Analyst', company_id: null, company: { company_name: 'Evergreen Labs', location: 'Oslo, Norway' }, type: 'onsite', stipend_min: 2500, stipend_max: 3500, duration_months: 6, skills_required: ['ESG', 'Data Viz', 'Excel'], status: 'active', created_at: new Date().toISOString() },
-  { id: 'seed-4', title: 'Growth Marketing Intern', company_id: null, company: { company_name: 'Velocity Ventures', location: 'Remote' }, type: 'remote', stipend_min: 2000, stipend_max: 3000, duration_months: 3, skills_required: ['SEO', 'Copywriting', 'Analytics'], status: 'active', created_at: new Date().toISOString() },
-  { id: 'seed-5', title: 'Fintech Backend Intern', company_id: null, company: { company_name: 'Prism Finance', location: 'London, UK' }, type: 'hybrid', stipend_min: 4500, stipend_max: 6000, duration_months: 4, skills_required: ['Go', 'AWS', 'PostgreSQL'], status: 'active', created_at: new Date().toISOString() },
-  { id: 'seed-6', title: 'Frontend Engineer Intern', company_id: null, company: { company_name: 'TechFlow HQ', location: 'Remote' }, type: 'remote', stipend_min: 3500, stipend_max: 5000, duration_months: 3, skills_required: ['React', 'TypeScript', 'Next.js'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-1', title: 'Product Design Intern', company_id: null, company: { company_name: 'Lumina Systems', location: 'San Francisco, CA', logo_url: undefined }, type: 'remote', stipend_min: 3000, stipend_max: 4000, duration_months: 3, skills_required: ['Figma', 'UX Research', 'Prototyping'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-2', title: 'ML Research Assistant', company_id: null, company: { company_name: 'NeuroCore AI', location: 'New York, NY', logo_url: undefined }, type: 'hybrid', stipend_min: 4000, stipend_max: 5000, duration_months: 4, skills_required: ['Python', 'PyTorch', 'ML Research'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-3', title: 'Climate Tech Analyst', company_id: null, company: { company_name: 'Evergreen Labs', location: 'Oslo, Norway', logo_url: undefined }, type: 'onsite', stipend_min: 2500, stipend_max: 3500, duration_months: 6, skills_required: ['ESG', 'Data Viz', 'Excel'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-4', title: 'Growth Marketing Intern', company_id: null, company: { company_name: 'Velocity Ventures', location: 'Remote', logo_url: undefined }, type: 'remote', stipend_min: 2000, stipend_max: 3000, duration_months: 3, skills_required: ['SEO', 'Copywriting', 'Analytics'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-5', title: 'Fintech Backend Intern', company_id: null, company: { company_name: 'Prism Finance', location: 'London, UK', logo_url: undefined }, type: 'hybrid', stipend_min: 4500, stipend_max: 6000, duration_months: 4, skills_required: ['Go', 'AWS', 'PostgreSQL'], status: 'active', created_at: new Date().toISOString() },
+  { id: 'seed-6', title: 'Frontend Engineer Intern', company_id: null, company: { company_name: 'TechFlow HQ', location: 'Remote', logo_url: undefined }, type: 'remote', stipend_min: 3500, stipend_max: 5000, duration_months: 3, skills_required: ['React', 'TypeScript', 'Next.js'], status: 'active', created_at: new Date().toISOString() },
 ];
 
 type Internship = typeof SEED_INTERNSHIPS[0];
@@ -49,12 +49,21 @@ export default function InternshipMarketplacePage() {
         .eq('status', 'active')
         .order('created_at', { ascending: false });
 
+      console.log('Fetched internships:', data?.length, error?.message);
+
       if (error || !data || data.length === 0) {
+        console.log('Using seed data - no real internships found');
         setInternships(SEED_INTERNSHIPS as Internship[]);
       } else {
-        setInternships(data as unknown as Internship[]);
+        // Use real data, filling in missing company info
+        const processed = data.map(item => ({
+          ...item,
+          company: item.company || { company_name: 'Company', location: 'Remote', logo_url: undefined }
+        }));
+        setInternships(processed as unknown as Internship[]);
       }
-    } catch {
+    } catch (err) {
+      console.error('Fetch error:', err);
       setInternships(SEED_INTERNSHIPS as Internship[]);
     }
     setLoading(false);
@@ -174,14 +183,16 @@ export default function InternshipMarketplacePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {filtered.map((card, i) => {
-                  const company = card.company as { company_name: string; location?: string; logo_url?: string } | null;
+                  const company = card.company as { company_name?: string; location?: string; logo_url?: string } | null;
+                  const companyName = company?.company_name || (card as { company_name?: string }).company_name || '';
+                  const location = company?.location || (card as { location?: string }).location || 'Remote';
                   const isApplied = applied.has(card.id);
                   const isApplying = applying === card.id;
                   return (
                     <motion.div key={card.id} variants={fadeUp} custom={i + 2} className="glass-card group p-6 rounded-[2rem] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                       <div className="flex justify-between items-start mb-6">
                         <div className="w-14 h-14 rounded-2xl bg-primary-container/20 flex items-center justify-center text-2xl font-bold text-primary">
-                          {company?.company_name?.charAt(0) || '?'}
+                          {companyName?.charAt(0)?.toUpperCase() || card.title?.charAt(0)?.toUpperCase() || '?'}
                         </div>
                         <span className={`px-3 py-1 ${typeColors[card.type] || 'bg-surface-container text-on-surface-variant'} text-[10px] font-bold rounded-full uppercase tracking-tighter`}>
                           {card.type}
@@ -190,7 +201,7 @@ export default function InternshipMarketplacePage() {
                       <Link href={`/internships/${card.id}`}>
                         <h3 className="text-xl font-headline font-bold mb-1 group-hover:text-primary transition-colors cursor-pointer">{card.title}</h3>
                       </Link>
-                      <p className="text-slate-500 font-medium text-sm mb-4">{company?.company_name || 'Company'} • {company?.location || 'Remote'}</p>
+                      <p className="text-slate-500 font-medium text-sm mb-4">{companyName || 'Company'} • {location}</p>
                       <div className="flex flex-wrap gap-2 mb-6">
                         {(card.skills_required || []).slice(0, 3).map((s) => (
                           <span key={s} className="px-3 py-1 bg-surface-container-low text-slate-600 text-[10px] font-bold rounded-lg">{s}</span>

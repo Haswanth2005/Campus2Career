@@ -3,16 +3,17 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { logOut } from '@/lib/firebase';
+import type { UserRole } from '@/types';
 
 interface SidebarItem {
   icon: string;
   label: string;
   href: string;
-  filled?: boolean;
 }
 
 const studentNav: SidebarItem[] = [
-  { icon: 'grid_view', label: 'Home', href: '/dashboard/student', filled: true },
+  { icon: 'grid_view', label: 'Home', href: '/dashboard/student' },
+  { icon: 'work', label: 'Internships', href: '/internships' },
   { icon: 'description', label: 'My Applications', href: '/dashboard/student/applications' },
   { icon: 'menu_book', label: 'Logbook', href: '/dashboard/student/logbook' },
   { icon: 'psychology', label: 'Skill Lab', href: '/dashboard/student/skill-lab' },
@@ -22,9 +23,39 @@ const studentNav: SidebarItem[] = [
   { icon: 'settings', label: 'Settings', href: '/settings' },
 ];
 
-export default function DashboardSidebar() {
+const companyNav: SidebarItem[] = [
+  { icon: 'grid_view', label: 'Dashboard', href: '/dashboard/company' },
+  { icon: 'add_circle', label: 'Post Internship', href: '/dashboard/company/post-internship' },
+  { icon: 'work', label: 'Manage Listings', href: '/dashboard/company/manage' },
+  { icon: 'groups', label: 'Applicants', href: '/dashboard/company/applicants' },
+  { icon: 'analytics', label: 'Analytics', href: '/dashboard/company/analytics' },
+  { icon: 'settings', label: 'Settings', href: '/settings' },
+];
+
+const facultyNav: SidebarItem[] = [
+  { icon: 'grid_view', label: 'Dashboard', href: '/dashboard/faculty' },
+  { icon: 'school', label: 'Students', href: '/dashboard/faculty/students' },
+  { icon: 'assignment', label: 'Assignments', href: '/dashboard/faculty/assignments' },
+  { icon: 'add_task', label: 'Assign Tasks', href: '/dashboard/faculty/assign-tasks' },
+  { icon: 'fact_check', label: 'Approvals', href: '/dashboard/faculty/approvals' },
+  { icon: 'analytics', label: 'Analytics', href: '/dashboard/faculty/analytics' },
+  { icon: 'settings', label: 'Settings', href: '/settings' },
+];
+
+const roleConfig: Record<UserRole, { nav: SidebarItem[]; title: string; icon: string }> = {
+  student: { nav: studentNav, title: 'Student Portal', icon: 'school' },
+  company: { nav: companyNav, title: 'Company Portal', icon: 'business' },
+  faculty: { nav: facultyNav, title: 'Faculty Portal', icon: 'account_balance' },
+};
+
+interface DashboardSidebarProps {
+  role?: UserRole;
+}
+
+export default function DashboardSidebar({ role = 'student' }: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const config = roleConfig[role];
 
   const handleSignOut = async () => {
     await logOut();
@@ -37,19 +68,19 @@ export default function DashboardSidebar() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
-              school
+              {config.icon}
             </span>
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-teal-900 leading-none">Student Portal</h1>
-            <p className="text-xs text-slate-500 font-medium mt-1">Career Curator</p>
+            <h1 className="text-xl font-extrabold text-teal-900 leading-none">{config.title}</h1>
+            <p className="text-xs text-slate-500 font-medium mt-1">Campus2Career</p>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1">
-        {studentNav.map((item) => {
-          const isActive = pathname === item.href;
+      <nav className="flex-1 space-y-1 overflow-y-auto">
+        {config.nav.map((item) => {
+          const isActive = pathname === item.href || (item.href !== '/dashboard/student' && item.href !== '/dashboard/company' && item.href !== '/dashboard/faculty' && pathname.startsWith(item.href));
           return (
             <Link
               key={item.label}
@@ -73,15 +104,17 @@ export default function DashboardSidebar() {
       </nav>
 
       <div className="mt-auto pt-4 border-t border-slate-200/50 space-y-1">
-        <div className="p-4 bg-teal-50 rounded-2xl mb-4">
-          <p className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">PRO PLAN</p>
-          <p className="text-[11px] text-teal-600 mb-3">
-            Get unlimited AI resume reviews and priority matches.
-          </p>
-          <Link href="/pricing" className="w-full py-2 bg-primary text-white text-xs font-bold rounded-full hover:shadow-lg transition-shadow block text-center">
-            Upgrade to Pro
-          </Link>
-        </div>
+        {role === 'student' && (
+          <div className="p-4 bg-teal-50 rounded-2xl mb-4">
+            <p className="text-xs font-bold text-teal-800 uppercase tracking-wider mb-1">PRO PLAN</p>
+            <p className="text-[11px] text-teal-600 mb-3">
+              Get unlimited AI resume reviews and priority matches.
+            </p>
+            <Link href="/pricing" className="w-full py-2 bg-primary text-white text-xs font-bold rounded-full hover:shadow-lg transition-shadow block text-center">
+              Upgrade to Pro
+            </Link>
+          </div>
+        )}
         <Link
           href="/help"
           className="flex items-center gap-3 px-4 py-2 text-slate-500 text-sm font-medium hover:text-teal-600 transition-colors"

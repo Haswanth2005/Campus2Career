@@ -23,7 +23,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
 
   const friendlyError = (msg: string) => {
-    if (msg.includes('configuration-not-found')) return 'Firebase Auth is not configured. Please enable Email/Password sign-in in your Firebase Console → Authentication → Sign-in method.';
+    if (msg.includes('configuration-not-found') || msg.includes('operation-not-allowed')) return 'Email/Password sign-in is not enabled. Please contact support or try signing in with Google.';
     if (msg.includes('user-not-found')) return 'No account found with this email. Please sign up first.';
     if (msg.includes('wrong-password') || msg.includes('invalid-credential')) return 'Incorrect email or password.';
     if (msg.includes('invalid-email')) return 'Please enter a valid email address.';
@@ -36,6 +36,10 @@ export default function LoginPage() {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
     setLoading(true);
     const { user, error: loginError } = await signInWithEmail(email, password);
     if (loginError) {
@@ -129,7 +133,7 @@ export default function LoginPage() {
                 <label className="text-sm font-semibold text-on-surface-variant ml-1" htmlFor="email">Email Address</label>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant">mail</span>
-                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none outline-none focus:ring-2 focus:ring-primary-fixed rounded-2xl transition-all font-medium placeholder:text-outline-variant" id="email" placeholder="student@university.edu" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none outline-none focus:ring-2 focus:ring-primary-fixed rounded-2xl transition-all font-medium placeholder:text-outline-variant" id="email" placeholder="student@university.edu" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
               </div>
 
@@ -140,7 +144,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative">
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant">lock</span>
-                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none outline-none focus:ring-2 focus:ring-primary-fixed rounded-2xl transition-all font-medium placeholder:text-outline-variant" id="password" placeholder="••••••••" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  <input className="w-full pl-12 pr-4 py-4 bg-surface-container-lowest border-none outline-none focus:ring-2 focus:ring-primary-fixed rounded-2xl transition-all font-medium placeholder:text-outline-variant" id="password" placeholder="••••••••" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
               </div>
 

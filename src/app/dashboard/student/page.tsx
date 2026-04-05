@@ -4,7 +4,10 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/auth-store';
-import supabase from '@/lib/supabase';
+import { getApplicationStats } from '@/services/application-service';
+import { getInternships } from '@/services/internship-service';
+import { getAssignmentsByStudent } from '@/services/assignment-service';
+import type { Assignment } from '@/types';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -15,12 +18,14 @@ const fadeUp = {
 };
 
 const tasks = [
-  { icon: 'upload_file', title: 'Complete your profile', desc: 'Add your skills and bio to improve matches.', color: 'bg-primary-fixed/30 text-primary-dim', href: '/settings' },
+  { icon: 'upload_file', title: 'Complete your profile', desc: 'Add your skills and bio to improve matches.', color: 'bg-primary-fixed/30 text-primary-dim', href: '/dashboard/student/profile' },
   { icon: 'auto_awesome', title: 'Build AI Resume', desc: 'Let AI craft a job-ready resume from your profile.', color: 'bg-secondary-container/50 text-secondary-dim', href: '/ai-resume-analyzer' },
   { icon: 'psychology', title: 'Complete a Skill Quiz', desc: 'Level up to unlock new roles.', color: 'bg-tertiary-container/50 text-tertiary-dim', href: '/dashboard/student/skill-lab' },
 ];
 
-const SEED_INTERNSHIPS = [
+type InternshipItem = { id: string; title: string; company: string; location: string; skills: string[] };
+
+const SEED_INTERNSHIPS: InternshipItem[] = [
   { id: 'seed-1', title: 'Product Design Intern', company: 'Lumina Systems', location: 'San Francisco (Remote)', skills: ['Figma', 'UX Research'] },
   { id: 'seed-2', title: 'ML Research Assistant', company: 'NeuroCore AI', location: 'New York (Hybrid)', skills: ['Python', 'PyTorch'] },
   { id: 'seed-3', title: 'Climate Tech Analyst', company: 'Evergreen Labs', location: 'Oslo (On-site)', skills: ['ESG', 'Data Viz'] },
@@ -29,7 +34,8 @@ const SEED_INTERNSHIPS = [
 export default function StudentDashboardPage() {
   const { profile, firebaseUser } = useAuthStore();
   const [stats, setStats] = useState({ applied: 0, interviewing: 0, offers: 0 });
-  const [internships, setInternships] = useState(SEED_INTERNSHIPS);
+  const [internships, setInternships] = useState<InternshipItem[]>(SEED_INTERNSHIPS);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
 
   const firstName = profile?.full_name?.split(' ')[0] || firebaseUser?.displayName?.split(' ')[0] || 'there';
@@ -37,41 +43,48 @@ export default function StudentDashboardPage() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   useEffect(() => {
-    const loadStats = async () => {
+    const loadData = async () => {
       setLoadingStats(true);
-      if (!firebaseUser) { setLoadingStats(false); return; }
+      
       try {
-        const { data: userRow } = await supabase.from('users').select('id').eq('firebase_uid', firebaseUser.uid).single();
-        if (userRow) {
-          const { data: apps } = await supabase.from('applications').select('status').eq('student_id', userRow.id);
-          if (apps) {
+        // Load application stats
+        if (profile?.id) {
+          const statsResult = await getApplicationStats(profile.id);
+          if (statsResult) {
             setStats({
-              applied: apps.length,
-              interviewing: apps.filter(a => a.status === 'shortlisted').length,
-              offers: apps.filter(a => a.status === 'accepted').length,
+              applied: statsResult.total,
+              interviewing: statsResult.shortlisted,
+              offers: statsResult.accepted,
             });
+          }
+
+          // Load pending assignments
+          const assignmentsResult = await getAssignmentsByStudent(profile.id);
+          if (assignmentsResult.success && assignmentsResult.data) {
+            setAssignments(assignmentsResult.data.filter(a => a.status === 'active').slice(0, 3));
           }
         }
 
-        // Try to load real internships
-        const { data: interns } = await supabase
-          .from('internships')
-          .select('id, title, skills_required, company:users!company_id(company_name, location)')
-          .eq('status', 'active')
-          .limit(3);
-
-        if (interns && interns.length > 0) {
-          setInternships(interns.map(i => {
-            const companyData = i.company;
-            const c = Array.isArray(companyData) ? companyData[0] : companyData as { company_name?: string; location?: string } | null;
-            return { id: i.id, title: i.title, company: c?.company_name || 'Company', location: c?.location || 'Remote', skills: i.skills_required || [] };
+        // Load recommended internships
+        const internsResult = await getInternships(1, 3, { status: 'active' });
+        if (internsResult && internsResult.data && internsResult.data.length > 0) {
+          setInternships(internsResult.data.map(i => {
+            const c = i.company;
+            return { 
+              id: i.id, 
+              title: i.title, 
+              company: c?.company_name || 'Company', 
+              location: c?.location || 'Remote', 
+              skills: i.skills_required || [] 
+            };
           }));
         }
       } catch (e) { console.error(e); }
+      
       setLoadingStats(false);
     };
-    loadStats();
-  }, [firebaseUser]);
+    loadData();
+  }, [profile?.id]);
 
   return (
     <motion.div initial="hidden" animate="visible" variants={{ visible: { transition: { staggerChildren: 0.08 } } }}>
@@ -180,8 +193,36 @@ export default function StudentDashboardPage() {
         </motion.div>
       </div>
 
+      {/* Pending Assignments */}
+      {assignments.length > 0 && (
+        <motion.div variants={fadeUp} custom={4} className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-50">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-headline text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              <span className="material-symbols-outlined text-amber-500">assignment</span>
+              Pending Assignments
+            </h3>
+            <Link href="/dashboard/student/assignments" className="text-primary font-bold text-sm flex items-center gap-1 hover:underline">
+              View All <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {assignments.map(a => (
+              <div key={a.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                <div>
+                  <h4 className="font-bold text-slate-900">{a.title}</h4>
+                  <p className="text-sm text-slate-500">Due: {new Date(a.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                </div>
+                <Link href={`/dashboard/student/assignments?id=${a.id}`} className="px-4 py-2 bg-primary text-white text-sm font-bold rounded-full hover:bg-primary-dim transition-colors">
+                  Submit
+                </Link>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
+
       {/* Mentorship & Skill Lab */}
-      <motion.div variants={fadeUp} custom={4} className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <motion.div variants={fadeUp} custom={5} className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <Link href="/mentorship" className="bg-tertiary-fixed/20 rounded-[2.5rem] p-8 relative overflow-hidden group block hover:-translate-y-1 transition-transform">
           <div className="relative z-10">
             <span className="px-3 py-1 bg-tertiary text-white text-[10px] font-bold rounded-full uppercase tracking-widest mb-6 inline-block">Mentorship Spotlight</span>

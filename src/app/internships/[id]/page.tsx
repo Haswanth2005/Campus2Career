@@ -6,15 +6,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import supabase from '@/lib/supabase';
 import { useAuthStore } from '@/store/auth-store';
+import { getInternshipById } from '@/services/internship-service';
+import { createApplication, checkExistingApplication } from '@/services/application-service';
 
-const SEED: Record<string, {
+type InternshipDisplay = {
   id: string; title: string; company: string; location: string; type: string;
   stipend: string; duration: string; deadline: string; posted: string;
   applicants: number; matchScore: number; description: string;
   responsibilities: string[]; requirements: string[]; skills: string[]; perks: string[];
-}> = {
+};
+
+const SEED: Record<string, InternshipDisplay> = {
   'seed-1': { id: 'seed-1', title: 'Product Design Intern', company: 'Lumina Systems', location: 'San Francisco, CA', type: 'Remote', stipend: '$3,000–$4,000/mo', duration: '3 months', deadline: 'May 30, 2025', posted: '2 days ago', applicants: 48, matchScore: 94, description: 'Join our design team to shape the next generation of creative tools. You\'ll work with senior designers on real shipping products.', responsibilities: ['Create wireframes and prototypes in Figma', 'Conduct user research sessions', 'Collaborate with engineering teams', 'Maintain the design system'], requirements: ['Pursuing degree in Design or HCI', 'Strong Figma portfolio', 'Good communication skills'], skills: ['Figma', 'UX Research', 'Prototyping'], perks: ['Stipend', 'Mentorship', 'Return offer'] },
   'seed-2': { id: 'seed-2', title: 'ML Research Assistant', company: 'NeuroCore AI', location: 'New York, NY', type: 'Hybrid', stipend: '$4,000–$5,000/mo', duration: '4 months', deadline: 'June 15, 2025', posted: '5 hours ago', applicants: 23, matchScore: 98, description: 'Work on cutting-edge machine learning research in computer vision and NLP. Contribute to papers and production systems.', responsibilities: ['Implement ML experiments in PyTorch', 'Run experiments and log results', 'Co-author research papers', 'Present findings to the team'], requirements: ['Strong Python/ML background', 'Experience with PyTorch or TensorFlow', 'Pursuing CS/ML degree'], skills: ['Python', 'PyTorch', 'ML Research'], perks: ['$5k stipend', 'Housing allowance', 'Conference travel'] },
   'seed-3': { id: 'seed-3', title: 'Climate Tech Analyst', company: 'Evergreen Labs', location: 'Oslo, Norway', type: 'On-site', stipend: '$2,500–$3,500/mo', duration: '6 months', deadline: 'April 30, 2025', posted: '1 day ago', applicants: 67, matchScore: 82, description: 'Analyze climate data and ESG metrics to help companies reduce their carbon footprint. Hands-on impact from day one.', responsibilities: ['Analyze climate datasets', 'Build ESG dashboards', 'Report to sustainability leads', 'Support carbon accounting'], requirements: ['Data analysis background', 'Excel/Python skills', 'Interest in sustainability'], skills: ['ESG', 'Data Viz', 'Excel', 'Python'], perks: ['Relocation support', 'Visa sponsorship', 'Health insurance'] },
@@ -23,8 +26,8 @@ const SEED: Record<string, {
 export default function InternshipDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const { firebaseUser } = useAuthStore();
-  const [internship, setInternship] = useState<typeof SEED['seed-1'] | null>(null);
+  const { profile } = useAuthStore();
+  const [internship, setInternship] = useState<InternshipDisplay | null>(null);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState(false);
@@ -32,55 +35,102 @@ export default function InternshipDetailPage({ params }: { params: Promise<{ id:
   const [showModal, setShowModal] = useState(false);
   const [toast, setToast] = useState('');
 
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 4000); };
+
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      if (id in SEED) { setInternship(SEED[id]); setLoading(false); return; }
+
+      // Check seed data first
+      if (id in SEED) {
+        setInternship(SEED[id]);
+        setLoading(false);
+        return;
+      }
+
       try {
-        const { data } = await supabase
-          .from('internships')
-          .select('*, company:users!company_id(company_name, location)')
-          .eq('id', id)
-          .single();
-        if (data) {
-          const c = data.company as { company_name: string; location: string } | null;
+        const result = await getInternshipById(id);
+
+        if (result.success && result.data) {
+          const data = result.data;
+          const c = data.company;
           setInternship({
-            id: data.id, title: data.title, company: c?.company_name || 'Company',
-            location: c?.location || 'Remote', type: data.type,
+            id: data.id,
+            title: data.title,
+            company: c?.company_name || 'Company',
+            location: c?.location || data.location || 'Remote',
+            type: data.type,
             stipend: data.stipend_min ? `$${data.stipend_min.toLocaleString()}–$${data.stipend_max?.toLocaleString() || '?'}/mo` : 'Negotiable',
             duration: `${data.duration_months} months`,
             deadline: data.application_deadline ? new Date(data.application_deadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Open',
             posted: new Date(data.created_at).toLocaleDateString(),
-            applicants: 0, matchScore: 85,
+            applicants: 0,
+            matchScore: 85,
             description: data.description,
-            responsibilities: [], requirements: data.requirements || [],
-            skills: data.skills_required || [], perks: [],
+            responsibilities: [],
+            requirements: data.requirements || [],
+            skills: data.skills_required || [],
+            perks: [],
           });
+
+          // Check if already applied
+          if (profile?.id) {
+            const existingApp = await checkExistingApplication(profile.id, data.id);
+            if (existingApp.success && existingApp.data) {
+              setApplied(true);
+            }
+          }
         } else {
           router.push('/internships');
         }
-      } catch { router.push('/internships'); }
+      } catch {
+        router.push('/internships');
+      }
       setLoading(false);
     };
     load();
-  }, [id, router]);
+  }, [id, router, profile?.id]);
 
   const submitApplication = async () => {
-    if (!firebaseUser) { router.push('/login'); return; }
+    if (!profile?.id) {
+      router.push('/login');
+      return;
+    }
+
+    if (profile.role !== 'student') {
+      showToast('Only students can apply to internships.');
+      return;
+    }
+
     setApplying(true);
     try {
-      if (!id.startsWith('seed-')) {
-        const { data: userRow } = await supabase.from('users').select('id').eq('firebase_uid', firebaseUser.uid).single();
-        if (userRow) {
-          await supabase.from('applications').upsert({ internship_id: id, student_id: userRow.id, cover_letter: coverLetter, status: 'pending' }, { onConflict: 'internship_id,student_id' });
-        }
+      // For seed internships, show success but note it's a demo
+      if (id.startsWith('seed-')) {
+        setApplied(true);
+        setShowModal(false);
+        showToast('Demo application submitted! (This is seed data - real applications will appear in your tracker)');
+        setApplying(false);
+        return;
       }
-      await new Promise(r => setTimeout(r, 600));
+
+      const result = await createApplication({
+        internship_id: id,
+        student_id: profile.id,
+        cover_letter: coverLetter || undefined,
+        status: 'pending',
+      });
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to submit application');
+      }
+
       setApplied(true);
       setShowModal(false);
-      setToast('Application submitted successfully! 🎉');
-      setTimeout(() => setToast(''), 4000);
-    } catch { setToast('Failed to apply. Try again.'); }
+      showToast('Application submitted successfully! 🎉');
+    } catch (err) {
+      console.error(err);
+      showToast('Failed to apply. Try again.');
+    }
     setApplying(false);
   };
 

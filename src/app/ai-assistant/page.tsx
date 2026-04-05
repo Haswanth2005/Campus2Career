@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { useAuthStore } from '@/store/auth-store';
 import DashboardSidebar from '@/components/layout/DashboardSidebar';
 import DashboardTopBar from '@/components/layout/DashboardTopBar';
 
@@ -13,12 +15,21 @@ interface Message {
 const suggestions = ['Review my resume for product design roles', 'What skills should I learn for UX?', 'Help me prepare for a design interview'];
 
 export default function AICareerAssistantPage() {
+  const router = useRouter();
+  const { firebaseUser, profile, initialized } = useAuthStore();
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', text: "Hello! 👋 I'm your AI Career Curator. I can help you with resume optimization, career pathing, interview prep, and skill recommendations. What would you like to work on today?" },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Protect route - redirect if not authenticated
+  useEffect(() => {
+    if (initialized && !firebaseUser) {
+      router.push('/login');
+    }
+  }, [firebaseUser, initialized, router]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -48,9 +59,9 @@ export default function AICareerAssistantPage() {
 
   return (
     <div className="min-h-screen bg-surface">
-      <DashboardSidebar />
+      <DashboardSidebar role={profile?.role || 'student'} />
       <main className="ml-64 min-h-screen flex flex-col">
-        <DashboardTopBar />
+        <DashboardTopBar userName={profile?.full_name || 'User'} userSubtitle={profile?.role || 'Campus2Career'} />
         <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-8 py-8">
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 bg-primary-container/30 px-4 py-2 rounded-full text-sm font-semibold text-primary mb-4">

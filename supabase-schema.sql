@@ -91,6 +91,18 @@ CREATE TABLE IF NOT EXISTS public.assignments (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS public.submissions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  assignment_id UUID REFERENCES public.assignments(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+  file_url TEXT,
+  content TEXT,
+  grade TEXT,
+  feedback TEXT,
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(assignment_id, student_id)
+);
+
 CREATE TABLE IF NOT EXISTS public.notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
@@ -111,6 +123,7 @@ ALTER TABLE public.internships DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.applications DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.logbook_entries DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assignments DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.submissions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications DISABLE ROW LEVEL SECURITY;
 
 -- =============================================
@@ -122,6 +135,7 @@ GRANT ALL ON public.internships TO anon, authenticated;
 GRANT ALL ON public.applications TO anon, authenticated;
 GRANT ALL ON public.logbook_entries TO anon, authenticated;
 GRANT ALL ON public.assignments TO anon, authenticated;
+GRANT ALL ON public.submissions TO anon, authenticated;
 GRANT ALL ON public.notifications TO anon, authenticated;
 
 -- =============================================
